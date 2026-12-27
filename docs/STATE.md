@@ -6,6 +6,7 @@
 - Tình trạng: đã hoàn thành
 
 ## Đã xong
+- [x] Bổ sung phần giới thiệu, cách dùng, bảng công nghệ và sơ đồ vào `README.md` (chỉ sửa tài liệu, không đổi mã)
 - [x] Push bản Release v0.7.0 và tag lên GitHub repository thành công
 - [x] Lập kế hoạch chi tiết và lộ trình triển khai Nông Trại Thức Giấc (`docs/GARDEN_ROADMAP.md`)
 - [x] Xây dựng Domain Models: `PlotModel`, `SeedModel`, `CropVariantModel`, `ChestRewardModel`, `GardenProfileModel`
