@@ -2,6 +2,46 @@
 
 Ứng dụng báo thức cao cấp trên nền tảng Flutter, mang phong cách giao diện Apple Clock (iOS Dark Theme) với màu nhấn cam, hệ thống tính toán chu kỳ chính xác, hỗ trợ **video nền tùy chỉnh khi chuông reo** và các chế độ đánh thức sâu.
 
+![Sơ đồ sáu bước của Wake Up, từ lúc đặt báo thức đến lúc chuông tắt](docs/images/cach-hoat-dong.webp)
+
+## 🎯 Dự án này làm gì
+
+Báo thức thường tắt được bằng một cái chạm, kể cả khi chưa tỉnh hẳn. Với Wake Up, tôi bắt người dùng làm xong một việc nhỏ rồi chuông mới tắt: giải toán, lắc máy, quét mã QR, chụp selfie, hoặc đi tới một chỗ cố định trong nhà để chụp ảnh.
+
+Tôi chia dự án thành từng giai đoạn: báo thức cốt lõi trước, sau đó đến âm thanh và video nền, thử thách, đồng hồ thế giới, cuối cùng là mini-game nông trại. Tôi có dùng AI agent khi viết mã; quy tắc làm việc cho agent nằm trong [AGENTS.md](AGENTS.md), các quyết định kỹ thuật nằm trong [docs/DECISIONS.md](docs/DECISIONS.md).
+
+## 👆 Cách dùng
+
+1. Mở tab **Báo thức**, thêm báo thức mới, chọn giờ và các ngày lặp lại.
+2. Chọn nhạc chuông, video nền và thử thách. Thử thách QR và chụp ảnh cần đăng ký mã hoặc ảnh mẫu trước.
+3. Cho phép ứng dụng gửi thông báo, đặt báo thức chính xác và bỏ qua tối ưu pin. Thiếu các quyền này, chuông có thể không kêu đúng giờ.
+4. Khi chuông reo, bấm tắt rồi làm hết thử thách.
+5. Không làm được thử thách thì giữ nút thoát khẩn cấp 10 giây rồi xác nhận. Sau 15 phút, thử thách cũng tự mở khóa.
+
+## 🔧 Công nghệ nào làm việc gì
+
+| Công nghệ | Tôi dùng để | Xem trong mã |
+|---|---|---|
+| Flutter, Cupertino | Dựng toàn bộ giao diện kiểu iOS | `wake_up/lib/app.dart` |
+| Riverpod | Giữ trạng thái và nối các lớp với nhau | `features/alarms/presentation/providers/` |
+| go_router | Điều hướng 5 tab và mở màn hình chuông reo | `core/router/app_router.dart` |
+| Drift (SQLite) | Lưu báo thức trong máy | `core/database/` |
+| alarm | Đặt báo thức chính xác trên Android | `features/alarms/data/android_alarm_scheduler.dart` |
+| just_audio, video_player | Nghe thử chuông, phát video nền khi reo | `sound_picker_screen.dart`, `alarm_ringing_screen.dart` |
+| sensors_plus | Đếm số lần lắc máy | `shake_challenge_screen.dart` |
+| mobile_scanner, crypto | Quét mã QR và so với bản băm SHA-256 đã lưu | `qr_challenge_screen.dart`, `qr_challenge.dart` |
+| camera, ML Kit | Nhận diện khuôn mặt ngay trên máy khi selfie | `face_detection_service.dart` |
+| timezone | Tính giờ các thành phố theo múi giờ IANA | `world_clock_service.dart` |
+| CustomPainter | Vẽ hòn đảo nông trại 2.5D, không dùng game engine | `isometric_island_painter.dart` |
+
+Phần tính toán (lần kêu kế tiếp, báo lại, chấm thử thách, múi giờ) là Dart thuần, tách khỏi giao diện để viết unit test được.
+
+## 🚧 Phần chưa xong
+
+- Tab **Giờ ngủ** và **Thống kê** mới có màn hình "sắp ra mắt".
+- iOS: chưa nối AlarmKit, nên báo thức hiện chỉ chạy đúng nghĩa trên Android.
+- Nông trại chưa nhận thưởng tự động sau khi tắt báo thức.
+
 ---
 
 ## 📱 Tính năng chính
@@ -98,7 +138,7 @@ lib/
 │   │   ├── domain/            # WorldCityModel, TimezoneCalculator (Dart thuần)
 │   │   └── presentation/      # WorldClockScreen, CitySearchScreen, WorldClockCard
 │   ├── bedtime/               # Tab Giờ ngủ
-│   ├── garden/                # Tab Nông trại thức giấc (Đang triển khai)
+│   ├── garden/                # Tab Nông trại thức giấc
 │   └── analytics/             # Tab Thống kê hành vi
 ```
 
@@ -107,8 +147,7 @@ lib/
 ## 🚀 Hướng dẫn cài đặt & Chạy ứng dụng
 
 ### Yêu cầu môi trường:
-- Flutter SDK $\ge$ 3.13.0
-- Dart SDK $\ge$ 3.0.0
+- Flutter SDK bản đi kèm Dart 3.13.5 trở lên (theo `wake_up/pubspec.yaml`)
 - Android SDK 34+ (cho Android)
 - Thiết bị Android hoặc iOS kết nối máy tính
 
@@ -162,7 +201,7 @@ adb install -r wake_up/build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
 ---
 
 ## 🧪 Kiểm thử (Testing)
-Dự án áp dụng quy tắc kiểm thử nghiêm ngặt: toàn bộ logic nghiệp vụ (tính ngày kế tiếp, logic báo lại, model báo thức, danh mục âm thanh, và toàn bộ bộ sinh câu hỏi / phân tích thị giác / thẩm định thử thách / tính toán múi giờ) là **Dart thuần**, không dính dáng UI hay plugin để bảo đảm 100% kiểm thử tự động (**87/87 tests passed**):
+Dự án áp dụng quy tắc kiểm thử nghiêm ngặt: toàn bộ logic nghiệp vụ (tính ngày kế tiếp, logic báo lại, model báo thức, danh mục âm thanh, và toàn bộ bộ sinh câu hỏi / phân tích thị giác / thẩm định thử thách / tính toán múi giờ) là **Dart thuần**, không dính dáng UI hay plugin để bảo đảm 100% kiểm thử tự động (105 bài kiểm thử):
 - `timezone_calculator_test.dart`: 13 kịch bản kiểm thử tính giờ địa phương, UTC offset, DST và format ngày đêm.
 - `selfie_challenge_test.dart`: 7 kịch bản kiểm thử nhận diện khuôn mặt, góc nghiêng eulerY, xác suất mở mắt, thời gian giữ yên khuôn mặt và reset.
 - `photo_challenge_test.dart`: 6 kịch bản kiểm thử trích xuất 32-bin histogram L1, tính Cosine Similarity, ngưỡng khớp và reset.
@@ -174,6 +213,7 @@ Dự án áp dụng quy tắc kiểm thử nghiêm ngặt: toàn bộ logic nghi
 - `shake_challenge_test.dart`: 7 kịch bản kiểm thử bộ đếm gia tốc, ngưỡng rung, chống gian lận và luồng stream.
 - `qr_challenge_test.dart`: 6 kịch bản kiểm thử mã hóa băm SHA-256 an toàn, khớp mã vạch, xử lý mã không hợp lệ.
 - `challenge_config_test.dart` & `challenge_factory_test.dart`: 13 kịch bản kiểm thử serialize/deserialize JSON, Factory khởi tạo theo loại thử thách (bao gồm selfie và photo).
+- `garden/`: 18 kịch bản kiểm thử nông trại (ô đất, đột biến màu, toán isometric, lưu trữ).
 - `widget_test.dart`: Kiểm thử khởi chạy ứng dụng.
 
 ---
